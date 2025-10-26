@@ -1,5 +1,7 @@
 import { FiTrash } from "react-icons/fi";
 import { J, validateProps } from "../utils/validation";
+import React from "react";
+import LocaleContext from "../contexts/LocaleContext";
 
 const deleteActionPropsSchema = J.object({
   id: J.string().required(),
@@ -12,12 +14,13 @@ function DeleteAction(props) {
     props,
     "DeleteAction"
   );
+  const { locale } = React.useContext(LocaleContext);
 
   return (
     <button
       type="button"
       className="action"
-      title="Hapus"
+      title={locale === "id" ? "Hapus" : "Delete"}
       onClick={() => onDelete(id)}
     >
       <FiTrash />

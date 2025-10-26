@@ -1,61 +1,57 @@
 import React from "react";
-import { getArchivedNotes } from "../utils/local-data";
+import { getArchivedNotes } from "../utils/network-data";
 import NoteList from "../components/NoteList";
 import SearchBar from "../components/SearchBar";
 import { useSearchParams } from "react-router-dom";
+import LocaleContext from "../contexts/LocaleContext";
 
-function ArchivePageWrapper() {
+function ArchivePage() {
   const [serachParams, setSearchParams] = useSearchParams();
+  const [keyword, setKeyword] = React.useState(
+    serachParams.get("keyword") || ""
+  );
+  const [archiveNotes, setArchiveNotes] = React.useState([]);
+  const [filteredNotes, setFilteredNotes] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const { locale } = React.useContext(LocaleContext);
 
-  const keyword = serachParams.get("keyword");
+  React.useEffect(() => {
+    const fetchArchiveNotes = async () => {
+      const { error, data } = await getArchivedNotes();
+      if (!error && data) {
+        setArchiveNotes(data);
+      }
+      setLoading(false);
+    };
 
-  function changeSearchParams(keyword) {
-    setSearchParams({ keyword });
-  }
+    fetchArchiveNotes();
+  }, []);
+
+  React.useEffect(() => {
+    setFilteredNotes(() =>
+      archiveNotes.filter((note) =>
+        note.title.toLowerCase().includes(keyword.toLocaleLowerCase())
+      )
+    );
+  }, [keyword, archiveNotes]);
 
   return (
-    <ArchivePage defaultKeyword={keyword} keywordChange={changeSearchParams} />
+    <section className="homepage">
+      <SearchBar
+        keyword={keyword}
+        keywordChange={(event) => {
+          setSearchParams({ keyword: event.target.value });
+          setKeyword(event.target.value);
+        }}
+      />
+      <h2>{locale === "id" ? "Catatan Arsip" : "Archived Notes"}</h2>
+      {loading ? (
+        <div>Loading...</div>
+      ) : (
+        <NoteList notes={keyword ? filteredNotes : archiveNotes} />
+      )}
+    </section>
   );
 }
 
-class ArchivePage extends React.Component {
-  constructor(props) {
-    super(props);
-
-    this.state = {
-      notes: getArchivedNotes(),
-      keyword: props.defaultKeyword || "",
-    };
-  }
-
-  onKeywordChangeHandler = (keyword) => {
-    this.setState(() => {
-      return {
-        keyword,
-      };
-    });
-
-    this.props.keywordChange(keyword);
-  };
-
-  render() {
-    const notes = this.state.notes.filter((note) => {
-      return note.title
-        .toLocaleLowerCase()
-        .includes(this.state.keyword.toLocaleLowerCase());
-    });
-
-    return (
-      <section className="homepage">
-        <SearchBar
-          keyword={this.state.keyword}
-          keywordChange={this.onKeywordChangeHandler}
-        />
-        <h2>Catatan Aktif</h2>
-        <NoteList notes={notes} />
-      </section>
-    );
-  }
-}
-
-export default ArchivePageWrapper;
+export default ArchivePage;

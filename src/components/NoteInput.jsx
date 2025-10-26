@@ -1,75 +1,56 @@
-import React from "react";
+import React, { useState } from "react";
+import useInput from "../hooks/useInput";
 import { FiCheck } from "react-icons/fi";
 import { J, validateProps } from "../utils/validation";
+import LocaleContext from "../contexts/LocaleContext";
 
 const noteInputPropsSchema = J.object({
   addNote: J.func().required(),
 });
 
-class NoteInput extends React.Component {
-  constructor(props) {
-    super(props);
+function NoteInput(props) {
+  const { addNote } = validateProps(noteInputPropsSchema, props, "NoteInput");
+  const [title, onTitleChange] = useInput("");
+  const [body, setBody] = useState("");
+  const { locale } = React.useContext(LocaleContext);
 
-    const validatedProps = validateProps(
-      noteInputPropsSchema,
-      props,
-      "NoteInput"
-    );
-
-    this.state = {
-      title: "",
-      body: "",
-      validatedProps,
-    };
+  function onBodyChangeHandler(event) {
+    setBody(event.target.innerHTML);
   }
 
-  onTitleChangeEventHandler = (event) => {
-    this.setState({ title: event.target.value });
-  };
-
-  onBodyChangeEventHandler = (event) => {
-    this.setState({ body: event.target.innerHTML });
-  };
-
-  onSubmitEventHandler = (event) => {
-    event.preventDefault();
-    this.state.validatedProps.addNote({
-      title: this.state.title,
-      body: this.state.body,
-    });
-  };
-
-  render() {
-    return (
-      <section className="add-new-page">
-        <div className="add-new-page__input">
-          <input
-            type="text"
-            className="add-new-page__input__title"
-            placeholder="Judul Catatan"
-            value={this.state.title}
-            onChange={(e) => this.onTitleChangeEventHandler(e)}
-          />
-          <div
-            className="add-new-page__input__body"
-            contentEditable
-            data-placeholder="Isi Catatan"
-            onInput={(e) => this.onBodyChangeEventHandler(e)}
-          ></div>
-        </div>
-        <div className="add-new-page__action">
-          <button
-            type="button"
-            className="action"
-            title="Simpan"
-            onClick={this.onSubmitEventHandler}
-          >
-            <FiCheck />
-          </button>
-        </div>
-      </section>
-    );
+  function onSubmitEventHandler() {
+    addNote({ title, body });
   }
+
+  return (
+    <section className="add-new-page">
+      <div className="add-new-page__input">
+        <input
+          type="text"
+          className="add-new-page__input__title"
+          placeholder={locale === "id" ? "Judul Catatan" : "Title Note"}
+          value={title}
+          onChange={onTitleChange}
+        />
+        <div
+          className="add-new-page__input__body"
+          contentEditable
+          data-placeholder={locale === "id" ? "Isi Catatan" : "Note Contents"}
+          onInput={(e) => onBodyChangeHandler(e)}
+        ></div>
+      </div>
+      <div className="add-new-page__action">
+        <button
+          type="button"
+          className="action"
+          title={locale === "id" ? "Simpan" : "Save"}
+          onClick={onSubmitEventHandler}
+        >
+          <FiCheck />
+        </button>
+      </div>
+    </section>
+  );
 }
 
 export default NoteInput;

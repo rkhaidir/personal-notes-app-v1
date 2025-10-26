@@ -1,5 +1,7 @@
 import NoteItem from "./NoteItem";
 import { J, validateProps } from "../utils/validation";
+import React from "react";
+import LocaleContext from "../contexts/LocaleContext";
 
 const noteListPropsSchema = J.object({
   notes: J.array()
@@ -17,12 +19,15 @@ const noteListPropsSchema = J.object({
 
 function NoteList(props) {
   const { notes } = validateProps(noteListPropsSchema, props, "NoteList");
+  const { locale } = React.useContext(LocaleContext);
 
   return (
     <div>
       {!notes.length ? (
         <section className="notes-list-empty">
-          <p className="notes-list__empty">Tidak ada catatan</p>
+          <p className="notes-list__empty">
+            {locale === "id" ? "Tidak ada catatan" : "No notes"}
+          </p>
         </section>
       ) : (
         <section className="notes-list">

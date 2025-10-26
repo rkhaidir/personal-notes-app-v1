@@ -1,58 +1,67 @@
 import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import DetailNoteBody from "../components/DetailNoteBody";
+import DetailNoteAction from "../components/DetailNoteAction";
+import NotFoundPage from "./NotFoundPage";
 import {
   archiveNote,
   deleteNote,
   getNote,
   unarchiveNote,
-} from "../utils/local-data";
-import DetailNoteAction from "../components/DetailNoteAction";
+} from "../utils/network-data";
 
-function DetailPageWrapper() {
+function DetailPage() {
   const { id } = useParams();
+  const [note, setNote] = React.useState(null);
+  const [loading, setLoading] = React.useState(true);
   const navigate = useNavigate();
 
-  return <DetailPage id={id} navigate={navigate} />;
-}
-
-class DetailPage extends React.Component {
-  constructor(props) {
-    super(props);
-
-    this.state = {
-      note: getNote(props.id),
+  React.useEffect(() => {
+    const fetchNote = async () => {
+      const { error, data } = await getNote(id);
+      if (!error && data) {
+        setNote(data);
+      }
+      setLoading(false);
     };
+
+    fetchNote();
+  }, []);
+
+  async function onDeleteNoteHandler() {
+    await deleteNote(id);
+    navigate("/");
   }
 
-  onArchivedNoteHandler = (id) => {
-    if (this.state.note.archived) {
-      unarchiveNote(id);
-      this.props.navigate("/");
-    } else if (!this.state.note.archived) {
-      archiveNote(id);
-      this.props.navigate("/");
-    }
-  };
-
-  onDeleteNoteHandler = (id) => {
-    deleteNote(id);
-    this.props.navigate("/");
-  };
-
-  render() {
-    return (
-      <section className="detail-page">
-        <DetailNoteBody note={this.state.note} />
-        <DetailNoteAction
-          id={this.props.id}
-          archived={this.state.note.archived}
-          onArchived={this.onArchivedNoteHandler}
-          onDelete={this.onDeleteNoteHandler}
-        />
-      </section>
-    );
+  async function onArchivedNoteHandler() {
+    await archiveNote(id);
+    navigate("/");
   }
+
+  async function onUnArchiveNoteHandler() {
+    await unarchiveNote(id);
+    navigate("/archive");
+  }
+
+  if (loading) {
+    return <div>Loading...</div>;
+  }
+
+  return note ? (
+    <section className="detail-page">
+      <DetailNoteBody note={note} />
+      <DetailNoteAction
+        id={note.id}
+        archived={note.archived}
+        onArchived={
+          note.archived ? onUnArchiveNoteHandler : onArchivedNoteHandler
+        }
+        onDelete={onDeleteNoteHandler}
+      />
+    </section>
+  ) : (
+    <NotFoundPage />
+  );
 }
 
-export default DetailPageWrapper;
+export default DetailPage;

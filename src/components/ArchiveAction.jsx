@@ -1,5 +1,7 @@
 import { BiArchiveIn, BiArchiveOut } from "react-icons/bi";
 import { J, validateProps } from "../utils/validation";
+import React from "react";
+import LocaleContext from "../contexts/LocaleContext";
 
 const archiveActionPropsSchema = J.object({
   id: J.string().required(),
@@ -13,12 +15,16 @@ function ArchiveAction(props) {
     props,
     "ArchiveAction"
   );
+  const { locale } = React.useContext(LocaleContext);
+
+  const archive = locale === "id" ? "Arsip" : "Archived";
+  const active = locale === "id" ? "Aktif" : "Active";
 
   return (
     <button
       type="button"
       className="action"
-      title={archived ? "Arisp" : "Aktif"}
+      title={archived ? active : archive}
       onClick={() => onArchived(id)}
     >
       {archived ? <BiArchiveIn /> : <BiArchiveOut />}

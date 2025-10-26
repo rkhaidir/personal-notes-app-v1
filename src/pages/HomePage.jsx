@@ -1,63 +1,60 @@
-import React from "react";
-import { getActiveNotes } from "../utils/local-data";
+import React, { useEffect, useState } from "react";
+import { getActiveNotes } from "../utils/network-data";
 import NoteList from "../components/NoteList";
 import SearchBar from "../components/SearchBar";
 import AddAction from "../components/AddAction";
 import { useSearchParams } from "react-router-dom";
+import LocaleContext from "../contexts/LocaleContext";
 
-function HomePageWrapper() {
-  const [serachParams, setSearchParams] = useSearchParams();
+function HomePage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [keyword, setKeyword] = React.useState(() => {
+    return searchParams.get("keyword") || "";
+  });
 
-  const keyword = serachParams.get("keyword");
+  const [notes, setNotes] = React.useState([]);
+  const [filteredNotes, setFilteredNotes] = React.useState([]);
+  const [loading, setLoading] = React.useState(true);
+  const { locale } = React.useContext(LocaleContext);
 
-  function changeSearchParams(keyword) {
-    setSearchParams({ keyword });
-  }
+  React.useEffect(() => {
+    const fetchNotes = async () => {
+      const { error, data } = await getActiveNotes();
+      if (!error && data) {
+        setNotes(data);
+      }
+      setLoading(false);
+    };
+
+    fetchNotes();
+  }, []);
+
+  React.useEffect(() => {
+    setFilteredNotes(() =>
+      notes.filter((note) =>
+        note.title.toLowerCase().includes(keyword.toLocaleLowerCase())
+      )
+    );
+  }, [keyword, notes]);
 
   return (
-    <HomePage defaultKeyword={keyword} keywordChange={changeSearchParams} />
+    <section className="homepage">
+      <SearchBar
+        keyword={keyword}
+        keywordChange={(event) => {
+          setSearchParams({ keyword: event.target.value });
+          setKeyword(event.target.value);
+        }}
+      />
+      <h2>{locale === "id" ? "Catatan Aktif" : "Active Notes"}</h2>
+      {loading ? (
+        <div>Loading...</div>
+      ) : (
+        <NoteList notes={keyword ? filteredNotes : notes} />
+      )}
+      <AddAction />
+    </section>
   );
 }
 
-class HomePage extends React.Component {
-  constructor(props) {
-    super(props);
-
-    this.state = {
-      notes: getActiveNotes(),
-      keyword: props.defaultKeyword || "",
-    };
-  }
-
-  onKeywordChangeHandler = (keyword) => {
-    this.setState(() => {
-      return {
-        keyword,
-      };
-    });
-
-    this.props.keywordChange(keyword);
-  };
-
-  render() {
-    const notes = this.state.notes.filter((note) => {
-      return note.title
-        .toLocaleLowerCase()
-        .includes(this.state.keyword.toLocaleLowerCase());
-    });
-
-    return (
-      <section className="homepage">
-        <SearchBar
-          keyword={this.state.keyword}
-          keywordChange={this.onKeywordChangeHandler}
-        />
-        <h2>Catatan Aktif</h2>
-        <NoteList notes={notes} />
-        <AddAction />
-      </section>
-    );
-  }
-}
-
-export default HomePageWrapper;
+export default HomePage;
